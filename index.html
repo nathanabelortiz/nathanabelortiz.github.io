@@ -364,22 +364,21 @@
 
             <article class="project-card">
                 <div class="project-image">
-                    <img src="assets/projects/conveyor/conveyor.png" alt="Box on a virtual conveyor in Open Industry Project">
+                    <img src="assets/projects/conveyor/openplc-ladder.png" alt="OpenPLC ladder diagram with a motor seal-in circuit and two command reset rungs">
                 </div>
                 <div class="project-content">
                     <p class="project-number">06</p>
-                    <h3>Conveyor Control in Simulation</h3>
+                    <h3>Conveyor PLC Program</h3>
                     <div class="tags">
                         <span>OpenPLC</span>
-                        <span>Ignition Perspective</span>
-                        <span>Modbus TCP</span>
                         <span>Ladder Logic</span>
+                        <span>Motor Control</span>
                     </div>
                     <p>
-                        A virtual conveyor accepts start requests from a local push button
-                        and a browser HMI. Explore how the PLC gives Stop priority,
-                        how the photoeye clears the motor latch, and why a brief command
-                        can be hard to observe on screen.
+                        Three ladder rungs control a simulated conveyor. A seal-in contact
+                        keeps the motor running after Start is released. Either Stop input
+                        or the photoeye drops the motor command, even if Start is pressed
+                        in the same scan.
                     </p>
                     <div class="project-links">
                         <a href="projects/conveyor.html">View Case Study →</a>

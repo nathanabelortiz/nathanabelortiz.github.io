@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Conveyor Control in Simulation | Nathan Ortiz</title>
-    <meta name="description" content="A virtual conveyor with OpenPLC ladder logic, Modbus TCP and an Ignition Perspective HMI. Explore the control sequence and offline verification.">
+    <title>Conveyor PLC Program | Nathan Ortiz</title>
+    <meta name="description" content="Three OpenPLC ladder rungs control a simulated conveyor using a motor seal-in circuit, stop contacts, a photoeye and two reset coils.">
     <link rel="icon" type="image/png" href="../favicon.png">
     <link rel="apple-touch-icon" href="../favicon.png">
     <link rel="stylesheet" href="../style.css">
@@ -39,43 +39,45 @@
     </header>
 
 
-    <main class="case-study"><section class="case-study-hero"><a class="back-link" href="../index.html#projects">← Back to Projects</a><p class="eyebrow">Industrial automation / PLC and HMI</p><h1>Conveyor control in simulation</h1><p class="case-study-intro">A virtual conveyor pairs local push buttons with a browser HMI. One ladder program decides when the belt may run. Offline checks cover the saved design, while the operator write path remains open for testing.</p><div class="case-study-tags"><span>OpenPLC 4.4.1</span><span>Open Industry Project 2026.12.9</span><span>Ignition Perspective 8.3.11</span><span>Modbus TCP</span><span>OPC UA</span><span>IEC ladder logic</span></div><div class="case-study-actions"><a class="button primary" href="../assets/projects/conveyor/technical-report.pdf" download>Download technical report (PDF)</a></div></section>
-<section class="case-study-section"><div class="case-study-section-title"><p class="eyebrow">01 / Challenge</p><h2>Two ways to start, one decision</h2></div><div class="case-study-text"><p>A box travels along a virtual belt toward a diffuse sensor. A local push button or an operator screen can request motion. What should happen if someone presses Start while the sensor is blocked?</p>
-<p>This personal training project puts the decision in the PLC. The engineering work spans the simulated scene, the ladder sequence, the address map and the saved Perspective controls. The snapshot documents those contributions at project level. Individual authorship of every component is unverified.</p>
-<p>The simulated Stop is an ordinary input. This exercise has no machine safety function and is for software simulation only.</p></div>
-<figure class="case-study-figure"><img src="../assets/projects/conveyor/conveyor.png" alt="Virtual conveyor and box in the Open Industry Project editor"><figcaption>Figure 1. Open Industry Project editor capture. The box sits on the right half of the belt. The lower editor pane is separate from the external OpenPLC task. A still cannot establish motion.</figcaption></figure>
-</section>
-<section class="case-study-section"><div class="case-study-section-title"><p class="eyebrow">02 / Architecture</p><h2>One PLC, two Modbus roles</h2></div><div class="case-study-text"><p>OpenPLC polls the scene as a Modbus TCP client. Every configured 20 ms it reads three discrete inputs with FC02 and writes one coil with FC15. Both groups start at zero and use unit 1.</p>
-<p>On the other side, OpenPLC serves Ignition. The Modbus driver uses one-based addressing and exposes Boolean values through OPC UA. Perspective reads and writes through tags.</p>
-<p>The motor command at %QX0.0 maps to C1. The HMI bits at %QX1.0 and %QX1.1 map to C9 and C10. Only the first coil drives the scene. Keeping the command bits separate prevents them from becoming scene outputs.</p></div>
-<figure class="case-study-figure"><img src="../assets/projects/conveyor/interfaces.png" alt="Perspective connects through Ignition to OpenPLC, which polls the scene"><figcaption>Figure 2. Conceptual interface map from the saved configuration. Arrows identify the requesting side. Responses travel back along each connection.</figcaption></figure>
-</section>
-<section class="case-study-section"><div class="case-study-section-title"><p class="eyebrow">03 / Implementation</p><h2>Why Stop wins in the same scan</h2></div><div class="case-study-text"><p>The cyclic task calls main every 20 ms. Start_PB, HMI_Start and the previous motor command form three parallel paths. Either Start can energize the motor. Its own contact maintains the request after release.</p>
-<p>Stop_PB, HMI_Stop and Photoeye must all be false. Any one breaks the latch even with Start asserted. If Start remains held when the obstruction clears, the logic can reassert the command.</p>
-<p>The two following rungs clear asserted HMI requests. This makes a request transient and creates a timing problem for a slower display.</p></div>
-<figure class="case-study-figure"><img src="../assets/projects/conveyor/logic.png" alt="Three parallel start paths feed three blocking conditions and the motor coil"><figcaption>Figure 3. Equivalent logic redrawn from main.ld and program.st. Slashed contacts require false. R marks a reset coil. Contact order is simplified for readability.</figcaption></figure>
-</section>
-<section class="case-study-section"><div class="case-study-section-title"><p class="eyebrow">04 / Operator interface</p><h2>A button press can be easy to miss</h2></div><div class="case-study-text"><p>The saved Conveyor_Main view uses two One-Shot buttons. Each writes Boolean true through a bidirectional tag binding. The PLC can clear that request within one task cycle. Even the 100 ms fast group can miss a 20 ms pulse.</p>
-<p>An operator reported a Boolean conversion error in Preview. The saved files still use One-Shot controls. The issue remains unresolved. A successful tag write alone would not establish that the button works.</p>
-<p>Check the binding, value type and quality together in a disposable simulation. Compare the motor command and the scene separately. A commanded motor bit cannot establish actual belt motion.</p></div>
-<figure class="case-study-figure"><img src="../assets/projects/conveyor/perspective.png" alt="Saved Perspective thumbnail with Start and Stop between motor and photoeye indicators"><figcaption>Figure 4. Native Perspective design thumbnail. MOTOR STOPPED and PHOTOEYE INACTIVE are saved display text. Neither indicates current tag quality.</figcaption></figure>
-</section>
-<section class="case-study-section"><div class="case-study-section-title"><p class="eyebrow">05 / Reproduction</p><h2>Rebuild the offline checks</h2></div><div class="case-study-text"><p>Use a clean Windows copy with Git and Windows PowerShell 5.1. Keep the editor, simulator and gateway isolated from equipment. The recorded tool versions are OpenPLC 4.4.1, Open Industry Project 2026.12.9 and Ignition Perspective 8.3.11.</p>
-<p>1. From the private training checkout root, run the following in Windows PowerShell.</p>
-<p>powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ./tests/Verify.ps1</p>
-<p>2. Open openplc/Conveyor only in a disposable copy with the matching editor. Compile for OpenPLC Simulator. Do not upload. Compare the declarations and resets against openplc/runtime/program.st.</p>
-<p>3. Inspect open-industry/01_Conveyor_Control with its four bundled part packages. Compare the three scene inputs against %IX0.0, %IX0.1 and %IX0.2 in order. They represent Start, Stop and Photoeye.</p>
-<p>4. Inspect the saved Perspective view, tags and device configuration offline. Keep Gateway configuration separate. A project restore needs separate resources and is outside this check.</p>
-<p>The public-facing package contains documentation only. Reproduction requires access to the original private project.</p></div>
-</section>
-<section class="case-study-section"><div class="case-study-section-title"><p class="eyebrow">06 / Verification</p><h2>What the tests establish</h2></div><div class="case-study-text"><p>Source snapshot c5ede86. Offline verification on 21 December 2026 used fresh copies of the committed project.</p>
-<p>PASS   The repository verifier checked task timing, six Boolean tags, the I/O map, client and server settings, saved button bindings, project resource references and PowerShell syntax. It exited with code 0.</p>
-<p>CONTROL   A separate copy changed the task interval from 20 ms to 21 ms. The same verifier rejected it with Task period and exit code 1. That result shows the check detects a timing mismatch.</p>
-<p>PASS   The OpenPLC Simulator compiler produced firmware without upload. It explicitly ignored the Modbus server and remote I/O settings. Compilation provides no evidence of successful communications.</p>
-<p>OPEN   Live polling, OPC quality, button writes, actual travel and response latency remain unverified. The configured periods are scheduling values. No end-to-end performance measurement was made.</p>
-<p>The client can clear inputs while retaining the last output on communication failure. The next isolated exercise should test loss of communication, conflicting commands, held Start and repeated presses. Record time-aligned command and scene observations before drawing conclusions.</p></div>
-</section>
-</main>
+    <main class="case-study">
+        <section class="case-study-hero">
+            <a class="back-link" href="../index.html#projects">← Back to Projects</a>
+            <p class="eyebrow">PLC / LADDER LOGIC</p>
+            <h1>Conveyor PLC Program</h1>
+            <p class="case-study-intro">A momentary Start command keeps the simulated conveyor running until a Stop command or the photoeye breaks the circuit. The PLC evaluates three rungs every 20 ms.</p>
+            <figure class="case-study-figure">
+                <a href="../assets/projects/conveyor/openplc-ladder.png"><img src="../assets/projects/conveyor/openplc-ladder.png" alt="OpenPLC ladder diagram with a motor seal-in circuit and two command reset rungs"></a>
+                <figcaption>All three rungs of the main program in OpenPLC Editor 4.4.1. Select the diagram for the full-size image.</figcaption>
+            </figure>
+        </section>
+
+        <section class="case-study-section">
+            <div class="case-study-section-title">
+                <p class="eyebrow">RUNG 1</p>
+                <h2>How the motor stays on</h2>
+            </div>
+            <div class="case-study-text">
+                <p>With both Stop inputs off and the photoeye clear, either Start_PB or HMI_Start energizes the Conveyor_motor coil. On the next scan, the motor’s own contact completes a parallel path around both Start contacts. This seal-in circuit keeps the motor command on after Start is released.</p>
+                <p>Stop_PB, HMI_Stop and Photoeye are normally closed contacts in series with the parallel branches. Any one of those bits going true breaks the circuit. Stop therefore wins even if Start arrives in the same scan.</p>
+                <p>Once the photoeye clears, the motor stays off if both Start inputs are off. A held Start button can restart the motor as soon as the path clears.</p>
+            </div>
+        </section>
+
+        <section class="case-study-section">
+            <div class="case-study-section-title">
+                <p class="eyebrow">RUNGS 2 AND 3</p>
+                <h2>Clearing the command bits</h2>
+            </div>
+            <div class="case-study-text">
+                <p>After the motor rung runs, rung 2 resets HMI_Start and rung 3 resets HMI_Stop. Each reset coil clears its own request bit, so a single command does not stay active on later scans.</p>
+                <p>For example, a Start request can turn on the motor in rung 1 and clear in rung 2. On the following scan, the seal-in contact holds the motor on.</p>
+            </div>
+        </section>
+        <div class="case-study-actions">
+            <a class="button primary" href="../assets/projects/conveyor/technical-report.pdf" download>Full technical report (PDF)</a>
+            <a class="button secondary" href="../index.html#projects">Back to Projects</a>
+        </div>
+    </main>
 
 
     <footer>
